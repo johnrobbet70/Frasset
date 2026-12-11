@@ -24,16 +24,40 @@ nav button.on{color:var(--acc)}nav svg{width:24px;height:24px;fill:none;stroke:c
 @media(prefers-reduced-motion:reduce){#ind{transition:none}}
 .big{font:800 34px/1 -apple-system,system-ui;color:var(--acc)}
 .add{display:flex;gap:8px;margin-top:10px}
+.chip.s{background:#e9c46a;border-color:#e9c46a;color:#1a1400;font-weight:600}.chip.m{border-style:dashed}
+.ex{display:block;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:8px 0;color:var(--ink)}.ex small{display:block;color:var(--mute);margin-top:2px}
+.imgs{display:flex;gap:8px;overflow-x:auto}.imgs img{height:200px;border-radius:12px;background:#fff}ol{padding-left:20px;margin:8px 0}li{margin:6px 0}.lg{font-size:12px;color:var(--mute);margin:10px 0 0}
 </style></head><body><div id="app"></div><nav id="nav"></nav>
+<script src="exercises.js"></script>
 <script>
-const EQ=["Barbell","Dumbbells","EZ bar","Kettlebell","Flat bench","Incline bench","Adjustable bench","Preacher bench","Squat rack","Smith machine","Cable machine","Lat pulldown","Seated row machine","Chest press machine","Pec deck","Shoulder press machine","Leg press","Leg extension","Leg curl","Hip abduction machine","Hip adduction machine","Glute kickback machine","Calf raise machine","Pull-up bar","Dip station","Resistance bands","Ab wheel","Ab crunch machine","Hyperextension bench","Plates"];
-let S={v:1,locations:[{id:"gym",name:"Gym",equipment:[]},{id:"home",name:"Home",equipment:["Dumbbells"]}],customEq:[]},tab="home",open=null;
+const EQ=["Barbell","Dumbbells","EZ bar","Kettlebell","Flat bench","Incline bench","Adjustable bench","Preacher bench","Squat rack","Smith machine","Cable machine","Lat pulldown","Seated row machine","Chest press machine","Pec deck","Shoulder press machine","Leg press","Leg extension","Leg curl","Hip abduction machine","Hip adduction machine","Glute kickback machine","Calf raise machine","Pull-up bar","Dip station","Resistance bands","Ab wheel","Ab crunch machine","Hyperextension bench","Plates","Decline bench","Hack squat machine"];
+let S={v:1,locations:[{id:"gym",name:"Gym",equipment:[]},{id:"home",name:"Home",equipment:["Dumbbells"]}],customEq:[],custom:[]},tab="home",open=null;
 const kv=()=>new Promise((ok,no)=>{const r=indexedDB.open("frasset",1);r.onupgradeneeded=()=>r.result.createObjectStore("kv");r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
 async function load(){try{const d=await kv();return await new Promise(ok=>{const q=d.transaction("kv").objectStore("kv").get("state");q.onsuccess=()=>ok(q.result);q.onerror=()=>ok(null)})}catch(e){return null}}
 async function save(){try{const d=await kv();d.transaction("kv","readwrite").objectStore("kv").put(S,"state")}catch(e){alert("Could not save. Storage may be blocked.")}}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const T=[["summary","Summary",'<path d="M5 20V11M12 20V4M19 20v-6"/>'],["workout","Workout",'<path d="M6 7v10M3 9v6M18 7v10M21 9v6M6 12h12"/>'],["home","Home",'<path d="M3 11l9-8 9 8M5 10v10h14V10"/>'],["library","Library",'<path d="M4 6h16M4 12h16M4 18h10"/>'],["settings","Settings",'<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>']];
 function buildNav(){document.getElementById("nav").innerHTML='<div id="ind"></div>'+T.map(t=>`<button data-a="tab" data-v="${t[0]}"><svg viewBox="0 0 24 24">${t[2]}</svg>${t[1]}</button>`).join("")}
+const RG=[["biceps_short","Biceps: short head","Biceps"],["biceps_long","Biceps: long head","Biceps"],["brachialis","Brachialis","Biceps"],["triceps_long","Triceps: long head","Triceps"],["triceps_lateral","Triceps: lateral head","Triceps"],["triceps_medial","Triceps: medial head","Triceps"],["forearms","Forearms","Forearms"],["chest_upper","Upper chest","Chest"],["chest_mid","Mid chest","Chest"],["chest_lower","Lower chest","Chest"],["delt_front","Front delts","Shoulders"],["delt_side","Side delts","Shoulders"],["delt_rear","Rear delts","Shoulders"],["rotator_cuff","Rotator cuff","Shoulders"],["lats","Lats","Back"],["traps_upper_back","Traps / upper back","Back"],["lower_back","Lower back","Back"],["abs_upper","Upper abs","Core"],["abs_lower","Lower abs","Core"],["obliques","Obliques","Core"],["quads","Quads","Legs"],["hamstrings","Hamstrings","Legs"],["calves","Calves","Legs"],["adductors","Adductors","Legs"],["hip_flexors","Hip flexors","Legs"],["glute_max","Glute max","Glutes"],["glute_med","Glute medius","Glutes"],["glute_min","Glute minimus","Glutes"]];
+const RL=Object.fromEntries(RG.map(r=>[r[0],r[1]])),GR=[...new Set(RG.map(r=>r[2]))];
+let lq="",lg="All",lown=false,lsel=null,ladd=false,fn="",feq=[],ft={};
+const allEx=()=>[...LIB,...S.custom];
+function lstHtml(){const own=new Set(S.locations.flatMap(l=>l.equipment)),q=lq.toLowerCase();
+ const r=allEx().filter(x=>(!q||x.n.toLowerCase().includes(q))&&(lg=="All"||x.p.some(m=>RG.find(g=>g[0]==m)[2]==lg))&&(!lown||x.eq.every(e=>own.has(e))));
+ return r.length?r.map(x=>`<button class="ex" data-a="lsel" data-v="${esc(x.id)}"><b>${esc(x.n)}</b><small>${esc(x.p.map(m=>RL[m]).join(", "))} · ${x.eq.length?esc(x.eq.join(" + ")):"Bodyweight"}</small></button>`).join(""):'<p>No exercises match.</p>'}
+const chips=(a,c)=>a.map(m=>`<span class="chip ${c}">${esc(RL[m])}</span>`).join(" ");
+function libHtml(){
+ if(ladd){return `<h1>New exercise</h1><div class="card"><input id="cn" placeholder="Exercise name" value="${esc(fn)}"><h2>Equipment needed</h2><div class="chips">${[...EQ,...S.customEq].map(e=>`<button class="chip ${feq.includes(e)?"on":""}" data-a="feq" data-e="${esc(e)}">${esc(e)}</button>`).join("")}</div>
+  <h2>Muscles</h2><p>Tap a muscle to cycle: primary, secondary, minor, none.</p><div class="chips">${RG.map(r=>`<button class="chip ${ft[r[0]]||""}" data-a="lcyc" data-v="${r[0]}">${r[1]}</button>`).join("")}</div>
+  <p class="lg">Green = primary · yellow = secondary · dashed = minor</p><div class="add"><button class="btn alt" data-a="lback">Cancel</button><button class="btn" data-a="lsave">Save</button></div></div>`}
+ if(lsel){const x=allEx().find(y=>y.id==lsel);if(!x){lsel=null;return libHtml()}
+  return `<button class="btn alt" data-a="lback">Back</button><h1 style="margin-top:14px">${esc(x.n)}</h1><p>${x.eq.length?esc(x.eq.join(" + ")):"Bodyweight"}</p>`+
+  (x.im?`<div class="imgs">${[...Array(x.im).keys()].map(i=>`<img src="img/${x.id}/${i}.jpg" alt="" onerror="this.remove()">`).join("")}</div>`:"")+
+  `<div class="card"><b>Muscles worked</b><div class="chips">${chips(x.p,"on")} ${chips(x.s,"s")} ${chips(x.m,"m")}</div><p class="lg">Green = primary · yellow = secondary · dashed = minor</p></div>`+
+  (x.i&&x.i.length?`<div class="card"><b>How to do it</b><ol>${x.i.map(t=>`<li>${esc(t)}</li>`).join("")}</ol></div>`:"")+
+  `<p class="lg">Exercise data and images: Free Exercise DB (public domain). Muscle mapping is approximate and editable by adding your own version.</p>`+(x.custom?`<button class="btn del" data-a="ldel" data-v="${esc(x.id)}">Delete exercise</button>`:"")}
+ return `<h1>Library</h1><div class="row"><p>${allEx().length} exercises</p><button class="btn" data-a="ladd">+ Custom</button></div><input id="q" placeholder="Search exercises" value="${esc(lq)}">
+ <div class="chips">${["All",...GR].map(g=>`<button class="chip ${lg==g?"on":""}" data-a="lg" data-v="${g}">${g}</button>`).join("")}<button class="chip ${lown?"on":""}" data-a="lown">Only my equipment</button></div><div id="liblist">${lstHtml()}</div>`}
 function render(){
  document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.v==tab));document.getElementById("ind").style.transform=`translateX(${T.findIndex(t=>t[0]==tab)*100}%)`;
  let h="";
@@ -51,7 +75,8 @@ function render(){
  if(tab=="settings"){h=`<h1>Settings</h1>`+P()+`<div class="card"><b>Backup</b><p>Clearing browser data erases your history. Save a backup file now and then.</p>
   <div class="chips"><button class="btn" data-a="export">Export backup</button><button class="btn alt" data-a="import">Import backup</button></div><input type="file" id="f" accept=".json" hidden></div>
   <div class="card"><b>About</b><p>Frasset v1 · units: kg · theme follows your phone · no data leaves this device unless you share it.</p></div>`}
- if(["summary","workout","library"].includes(tab)){const m={summary:["Summary","Weekly body graph and what to improve. Coming in Phase 4."],workout:["Workout","Start a routine and log sets. Coming in Phase 2."],library:["Library","Exercises and routines. Coming in Phase 2."]}[tab];h=`<h1>${m[0]}</h1><div class="card"><b>Not built yet</b><p>${m[1]}</p></div>`}
+ if(tab=="library")h=libHtml();
+ if(["summary","workout"].includes(tab)){const m={summary:["Summary","Weekly body graph and what to improve. Coming in Phase 4."],workout:["Workout","Start a routine and log sets. Coming in the next step."]}[tab];h=`<h1>${m[0]}</h1><div class="card"><b>Not built yet</b><p>${m[1]}</p></div>`}
  document.getElementById("app").innerHTML=h}
 document.addEventListener("click",async e=>{const b=e.target.closest("[data-a]");if(!b)return;const a=b.dataset.a,v=b.dataset.v,L=S.locations.find(x=>x.id==(a=="eq"?v:open));
  if(a=="tab"){tab=v;open=null}
@@ -62,9 +87,17 @@ document.addEventListener("click",async e=>{const b=e.target.closest("[data-a]")
  else if(a=="delloc"){if(confirm("Delete this place? Past workouts will keep their records.")){S.locations=S.locations.filter(x=>x.id!=v);open=null;await save()}}
  else if(a=="export"){const f=new File([JSON.stringify(S)],"frasset-backup-"+new Date().toISOString().slice(0,10)+".json",{type:"application/json"});
   if(navigator.canShare&&navigator.canShare({files:[f]}))try{await navigator.share({files:[f]})}catch(_){}else{const u=URL.createObjectURL(f),l=document.createElement("a");l.href=u;l.download=f.name;l.click()}}
+ else if(a=="lsel")lsel=v;else if(a=="lback"){lsel=null;ladd=false}else if(a=="lg")lg=v;else if(a=="lown")lown=!lown;
+ else if(a=="ladd"){ladd=true;fn="";feq=[];ft={}}
+ else if(a=="feq"){const e2=b.dataset.e,i=feq.indexOf(e2);i<0?feq.push(e2):feq.splice(i,1)}
+ else if(a=="lcyc"){const c={"":"p",p:"s",s:"m",m:""};ft[v]=c[ft[v]||""]}
+ else if(a=="lsave"){const P=Object.keys(ft).filter(k=>ft[k]=="p");if(!fn.trim()||!P.length){alert("Add a name and at least one primary muscle.");return}
+  S.custom.push({id:"c"+Date.now(),n:fn.trim(),eq:feq,p:P,s:Object.keys(ft).filter(k=>ft[k]=="s"),m:Object.keys(ft).filter(k=>ft[k]=="m"),i:[],im:0,custom:1});ladd=false;await save()}
+ else if(a=="ldel"){if(confirm("Delete this exercise?")){S.custom=S.custom.filter(x=>x.id!=v);lsel=null;await save()}}
  else if(a=="import")document.getElementById("f").click();
  render()});
+document.addEventListener("input",e=>{if(e.target.id=="q"){lq=e.target.value;document.getElementById("liblist").innerHTML=lstHtml()}if(e.target.id=="cn")fn=e.target.value});
 document.addEventListener("change",e=>{if(e.target.id!="f")return;const r=new FileReader();r.onload=async()=>{try{const d=JSON.parse(r.result);if(!d.locations)throw 0;if(confirm("Replace current data with this backup?")){S=d;await save();render()}}catch(_){alert("That file is not a Frasset backup.")}};r.readAsText(e.target.files[0])});
-(async()=>{const d=await load();if(d)S=d;else await save();if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();buildNav();render();
+(async()=>{const d=await load();if(d){S=d;S.custom=S.custom||[];S.customEq=S.customEq||[]}else await save();if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();buildNav();render();
  if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js");let r=0;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(r++)location.reload()})}})();
 </script></body></html>
