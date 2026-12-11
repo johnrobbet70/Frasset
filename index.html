@@ -4,11 +4,11 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Frasset">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><title>Frasset</title>
 <style>
-:root{--bg:#f1f4f2;--card:#fff;--ink:#14201b;--mute:#66736d;--line:#d9e0dc;--acc:#1f8a5b;--accInk:#fff;--warn:#b3402a;color-scheme:light dark}
-@media(prefers-color-scheme:dark){:root{--bg:#0f1512;--card:#18211d;--ink:#e8efeb;--mute:#8a9993;--line:#2a3731;--acc:#3ecf8e;--accInk:#08140f;--warn:#ff8a70}}
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--bg:#f1f4f2;--card:#fff;--ink:#14201b;--mute:#66736d;--line:#d9e0dc;--acc:#1f8a5b;--accInk:#fff;--warn:#b3402a;--pill:#e1e7e3;color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1512;--card:#18211d;--ink:#e8efeb;--mute:#8a9993;--line:#2a3731;--acc:#3ecf8e;--accInk:#08140f;--warn:#ff8a70;--pill:#2c3a34}}
+html{background:var(--bg)}*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;margin:0}body{background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,"SF Pro Text",system-ui,sans-serif;padding-top:env(safe-area-inset-top)}
-#app{max-width:560px;margin:0 auto;padding:16px 16px calc(84px + env(safe-area-inset-bottom))}
+#app{max-width:560px;margin:0 auto;padding:16px 16px calc(120px + env(safe-area-inset-bottom))}
 h1{font:800 30px/1.1 -apple-system,"SF Pro Rounded",system-ui,sans-serif;letter-spacing:-.03em;margin:8px 0 4px}h2{font-size:18px;margin:22px 0 8px}
 p{margin:6px 0;color:var(--mute)}.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:10px 0}
 .row{display:flex;gap:8px;align-items:center;justify-content:space-between}
@@ -17,8 +17,11 @@ p{margin:6px 0;color:var(--mute)}.card{background:var(--card);border:1px solid v
 .chip.on{background:var(--acc);border-color:var(--acc);color:var(--accInk);font-weight:600}
 button,input{font:inherit}input{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
 .btn{background:var(--acc);color:var(--accInk);border:0;border-radius:10px;padding:12px 16px;font-weight:700}.btn.alt{background:none;color:var(--ink);border:1px solid var(--line)}.btn.del{background:none;color:var(--warn);border:0;padding:6px}
-nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
-nav button{flex:1;background:none;border:0;color:var(--mute);padding:10px 0;font-size:14px;font-weight:600}nav button.on{color:var(--acc)}
+nav{position:fixed;left:12px;right:12px;max-width:536px;margin:0 auto;bottom:calc(10px + env(safe-area-inset-bottom));display:flex;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px;box-shadow:0 8px 28px rgba(0,0,0,.25)}
+#ind{position:absolute;top:6px;bottom:6px;left:6px;width:calc((100% - 12px)/5);border-radius:999px;background:var(--pill);transition:transform .32s cubic-bezier(.3,1.25,.5,1)}
+nav button{position:relative;z-index:1;flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:0;color:var(--mute);padding:9px 0 7px;font-size:11px;font-weight:600}
+nav button.on{color:var(--acc)}nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+@media(prefers-reduced-motion:reduce){#ind{transition:none}}
 .big{font:800 34px/1 -apple-system,system-ui;color:var(--acc)}
 .add{display:flex;gap:8px;margin-top:10px}
 </style></head><body><div id="app"></div><nav id="nav"></nav>
@@ -29,23 +32,26 @@ const kv=()=>new Promise((ok,no)=>{const r=indexedDB.open("frasset",1);r.onupgra
 async function load(){try{const d=await kv();return await new Promise(ok=>{const q=d.transaction("kv").objectStore("kv").get("state");q.onsuccess=()=>ok(q.result);q.onerror=()=>ok(null)})}catch(e){return null}}
 async function save(){try{const d=await kv();d.transaction("kv","readwrite").objectStore("kv").put(S,"state")}catch(e){alert("Could not save. Storage may be blocked.")}}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const T=[["summary","Summary",'<path d="M5 20V11M12 20V4M19 20v-6"/>'],["workout","Workout",'<path d="M6 7v10M3 9v6M18 7v10M21 9v6M6 12h12"/>'],["home","Home",'<path d="M3 11l9-8 9 8M5 10v10h14V10"/>'],["library","Library",'<path d="M4 6h16M4 12h16M4 18h10"/>'],["settings","Settings",'<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>']];
+function buildNav(){document.getElementById("nav").innerHTML='<div id="ind"></div>'+T.map(t=>`<button data-a="tab" data-v="${t[0]}"><svg viewBox="0 0 24 24">${t[2]}</svg>${t[1]}</button>`).join("")}
 function render(){
- document.getElementById("nav").innerHTML=[["home","Home"],["places","Places"],["settings","Settings"]].map(([k,l])=>`<button class="${tab==k?"on":""}" data-a="tab" data-v="${k}">${l}</button>`).join("");
+ document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.v==tab));document.getElementById("ind").style.transform=`translateX(${T.findIndex(t=>t[0]==tab)*100}%)`;
  let h="";
  if(tab=="home"){const n=S.locations.reduce((a,l)=>a+l.equipment.length,0);
   h=`<h1>Frasset</h1><p>Your private gym log. Everything stays on this phone.</p>
   <div class="card"><div class="big">${S.locations.length}</div><p>places set up, ${n} pieces of equipment in total</p></div>
-  <div class="card"><b>Next up</b><p>Add your gym and home equipment under Places. Exercises, routines and the weekly body graph arrive in the next phases.</p></div>`}
- if(tab=="places"){const all=[...EQ,...S.customEq];
-  h=`<h1>Places</h1><p>Suggestions will only use equipment you tick here.</p>`+S.locations.map(l=>{const o=open==l.id;
+  <div class="card"><b>Next up</b><p>Add your gym and home equipment under Settings, then Places. Exercises, routines and the weekly body graph arrive in the next phases.</p></div>`}
+ const P=()=>{const all=[...EQ,...S.customEq];
+  return `<h2>Places</h2><p>Suggestions will only use equipment you tick here.</p>`+S.locations.map(l=>{const o=open==l.id;
   return `<div class="card"><div class="row"><b>${esc(l.name)}</b><span><button class="btn alt" data-a="open" data-v="${l.id}">${o?"Close":"Edit equipment ("+l.equipment.length+")"}</button></span></div>`+
   (o?`<div class="chips">${all.map(e=>`<button class="chip ${l.equipment.includes(e)?"on":""}" data-a="eq" data-v="${l.id}" data-e="${esc(e)}">${esc(e)}</button>`).join("")}</div>
   <div class="add"><input id="ce" placeholder="Add your own equipment"><button class="btn" data-a="addeq">Add</button></div>
   <div class="row" style="margin-top:12px"><span></span><button class="btn del" data-a="delloc" data-v="${l.id}">Delete place</button></div>`:"")+`</div>`}).join("")+
   `<div class="card"><b>New place</b><div class="add"><input id="np" placeholder="e.g. Hotel gym"><button class="btn" data-a="addloc">Add</button></div></div>`}
- if(tab=="settings"){h=`<h1>Settings</h1><div class="card"><b>Backup</b><p>Clearing browser data erases your history. Save a backup file now and then.</p>
+ if(tab=="settings"){h=`<h1>Settings</h1>`+P()+`<div class="card"><b>Backup</b><p>Clearing browser data erases your history. Save a backup file now and then.</p>
   <div class="chips"><button class="btn" data-a="export">Export backup</button><button class="btn alt" data-a="import">Import backup</button></div><input type="file" id="f" accept=".json" hidden></div>
   <div class="card"><b>About</b><p>Frasset v1 · units: kg · theme follows your phone · no data leaves this device unless you share it.</p></div>`}
+ if(["summary","workout","library"].includes(tab)){const m={summary:["Summary","Weekly body graph and what to improve. Coming in Phase 4."],workout:["Workout","Start a routine and log sets. Coming in Phase 2."],library:["Library","Exercises and routines. Coming in Phase 2."]}[tab];h=`<h1>${m[0]}</h1><div class="card"><b>Not built yet</b><p>${m[1]}</p></div>`}
  document.getElementById("app").innerHTML=h}
 document.addEventListener("click",async e=>{const b=e.target.closest("[data-a]");if(!b)return;const a=b.dataset.a,v=b.dataset.v,L=S.locations.find(x=>x.id==(a=="eq"?v:open));
  if(a=="tab"){tab=v;open=null}
@@ -59,6 +65,6 @@ document.addEventListener("click",async e=>{const b=e.target.closest("[data-a]")
  else if(a=="import")document.getElementById("f").click();
  render()});
 document.addEventListener("change",e=>{if(e.target.id!="f")return;const r=new FileReader();r.onload=async()=>{try{const d=JSON.parse(r.result);if(!d.locations)throw 0;if(confirm("Replace current data with this backup?")){S=d;await save();render()}}catch(_){alert("That file is not a Frasset backup.")}};r.readAsText(e.target.files[0])});
-(async()=>{const d=await load();if(d)S=d;else await save();if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();render();
+(async()=>{const d=await load();if(d)S=d;else await save();if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();buildNav();render();
  if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js");let r=0;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(r++)location.reload()})}})();
 </script></body></html>
